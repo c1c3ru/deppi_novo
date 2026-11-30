@@ -177,7 +177,7 @@ export class AnaisShellComponent implements OnInit, OnDestroy {
   readonly menu = [
     { label: 'Início', link: '/anais', exact: true },
     { label: 'Edição atual', link: '/anais/edicao-atual', exact: false },
-    { label: 'Edições anteriores', link: '/anais/edicoes', exact: false },
+    { label: 'Coleção de volumes', link: '/anais/edicoes', exact: false },
     { label: 'Normas de publicação', link: '/anais/normas', exact: false },
     { label: 'Corpo editorial', link: '/anais/corpo-editorial', exact: false },
     { label: 'Expediente', link: '/anais/expediente', exact: false },

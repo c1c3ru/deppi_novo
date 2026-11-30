@@ -15,12 +15,18 @@ export const ANAIS_INFO = {
   idioma: 'Português',
   issn: 'A solicitar',
   contato: 'sic@maracanau.ifce.edu.br',
+  endereco: 'Avenida Vice-Presidente José Alencar, s/n, Jereissati I, Maracanaú – CE, CEP 61939-140',
+  telefone: '(85) 3512-8701',
+  telefoneHref: 'tel:+558535128701',
+  site: 'https://portal.ifce.edu.br/campus/maracanau/',
   coordenacao: 'Luis José Silveira de Sousa',
   revisao: [
     'Cícero José Sousa da Silva',
     'Luiz Carlos Silveira de Sousa',
     'Stenisia Denis Holanda Lavor Gurgel',
   ],
+  afiliacaoPadrao: 'Instituto Federal de Educação, Ciência e Tecnologia do Ceará (IFCE) — Campus Maracanaú',
+  afiliacaoKalleu: 'Universidade Federal do Ceará (UFC) — doutorando',
   comissao: [
     'Adriana Gonçalves de Sales Costa',
     'Fábio Timbó Brito',
@@ -97,3 +103,17 @@ export function sugestaoDeCitacao(
  */
 export const EDITAL_URL_PATTERN =
   /^(https?:\/\/\S+|\/uploads\/(?!.*\.\.)\S+)$/i;
+
+/** Identificação oficial das edições, sem alterar o título armazenado no banco. */
+export function nomeMostraCientifica(ano: number): string | null {
+  if (ano === 2025) return 'I Mostra Científica';
+  if (ano === 2026) return 'II Mostra Científica';
+  return null;
+}
+
+/** Afiliação institucional do corpo editorial. */
+export function afiliacaoEditorial(nome: string): string {
+  return nome === 'Kalleu Fernando de Alencar Carvalho'
+    ? ANAIS_INFO.afiliacaoKalleu
+    : ANAIS_INFO.afiliacaoPadrao;
+}

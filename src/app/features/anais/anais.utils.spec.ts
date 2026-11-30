@@ -1,5 +1,7 @@
 import {
   EDITAL_URL_PATTERN,
+  nomeMostraCientifica,
+  afiliacaoEditorial,
   extrairLinkPdf,
   filtrarTrabalhos,
   sugestaoDeCitacao,
@@ -7,6 +9,16 @@ import {
 import { RevistaArtigo, RevistaEdicao } from '../../shared/models';
 
 describe('anais.utils', () => {
+  it('identifica a I e a II Mostra pelo ano', () => {
+    expect(nomeMostraCientifica(2025)).toBe('I Mostra Científica');
+    expect(nomeMostraCientifica(2026)).toBe('II Mostra Científica');
+    expect(nomeMostraCientifica(2027)).toBeNull();
+  });
+
+  it('identifica a afiliação UFC do membro externo', () => {
+    expect(afiliacaoEditorial('Kalleu Fernando de Alencar Carvalho')).toContain('UFC');
+    expect(afiliacaoEditorial('Keyla de Souza Lima Cruz')).toContain('IFCE');
+  });
   describe('extrairLinkPdf', () => {
     it('acha o primeiro link para .pdf', () => {
       expect(

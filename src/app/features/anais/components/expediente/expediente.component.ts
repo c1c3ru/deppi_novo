@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ANAIS_BASE_STYLES } from '../../anais.styles';
-import { ANAIS_INFO, ANAIS_TITULO } from '../../anais.utils';
+import { ANAIS_INFO, ANAIS_TITULO, afiliacaoEditorial } from '../../anais.utils';
 
 @Component({
   standalone: false,
@@ -35,6 +35,12 @@ import { ANAIS_INFO, ANAIS_TITULO } from '../../anais.utils';
         <dd>{{ info.coordenacao }}</dd>
         <dt>Revisão</dt>
         <dd>{{ info.revisao.join('; ') }}</dd>
+        <dt>Endereço</dt>
+        <dd>{{ info.endereco }}</dd>
+        <dt>Telefone institucional</dt>
+        <dd><a [href]="info.telefoneHref">{{ info.telefone }}</a></dd>
+        <dt>Site institucional</dt>
+        <dd><a [href]="info.site" target="_blank" rel="noopener noreferrer">{{ info.site }}</a></dd>
         <dt>Contato</dt>
         <dd>
           <a [href]="'mailto:' + info.contato">{{ info.contato }}</a>
@@ -42,7 +48,11 @@ import { ANAIS_INFO, ANAIS_TITULO } from '../../anais.utils';
       </dl>
 
       <h3>Comissão Científica e Editorial</h3>
-      <p>{{ info.comissao.join('; ') }}.</p>
+      <ul>
+        <li *ngFor="let nome of info.comissao">
+          {{ nome }} — {{ afiliacaoEditorial(nome) }}
+        </li>
+      </ul>
     </article>
   `,
   styles: [
@@ -58,4 +68,5 @@ import { ANAIS_INFO, ANAIS_TITULO } from '../../anais.utils';
 export class AnaisExpedienteComponent {
   readonly titulo = ANAIS_TITULO;
   readonly info = ANAIS_INFO;
+  readonly afiliacaoEditorial = afiliacaoEditorial;
 }

@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ANAIS_BASE_STYLES } from '../../anais.styles';
-import { ANAIS_INFO } from '../../anais.utils';
+import { ANAIS_INFO, afiliacaoEditorial } from '../../anais.utils';
 
 @Component({
   standalone: false,
@@ -13,18 +13,18 @@ import { ANAIS_INFO } from '../../anais.utils';
       <p>
         <strong>{{ info.coordenacao }}</strong
         ><br />
-        IFCE Campus Maracanaú
+        {{ info.afiliacaoPadrao }}
       </p>
 
       <h3>Comissão Científica e Editorial</h3>
       <ul class="comissao">
-        <li *ngFor="let nome of info.comissao">{{ nome }}</li>
+        <li *ngFor="let nome of info.comissao">{{ nome }}<br /><small>{{ afiliacaoEditorial(nome) }}</small></li>
       </ul>
 
       <h3>Revisão</h3>
       <p>
         <ng-container *ngFor="let nome of info.revisao; let ultimo = last">
-          {{ nome }}<br *ngIf="!ultimo" />
+          {{ nome }} — {{ afiliacaoEditorial(nome) }}<br *ngIf="!ultimo" />
         </ng-container>
       </p>
     </article>
@@ -40,6 +40,11 @@ import { ANAIS_INFO } from '../../anais.utils';
         line-height: 1.8;
       }
 
+      .comissao small {
+        color: var(--color-text-muted);
+        font-size: 0.85rem;
+      }
+
       @media (max-width: 800px) {
         .comissao {
           columns: 1;
@@ -50,4 +55,5 @@ import { ANAIS_INFO } from '../../anais.utils';
 })
 export class AnaisCorpoEditorialComponent {
   readonly info = ANAIS_INFO;
+  readonly afiliacaoEditorial = afiliacaoEditorial;
 }

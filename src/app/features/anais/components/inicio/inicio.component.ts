@@ -4,7 +4,7 @@ import { AnaisService } from '../../services/anais.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { RevistaArtigo, RevistaEdicao } from '../../../../shared/models';
 import { ANAIS_BASE_STYLES } from '../../anais.styles';
-import { ANAIS_INFO } from '../../anais.utils';
+import { ANAIS_INFO, nomeMostraCientifica } from '../../anais.utils';
 
 /**
  * Página inicial dos anais: Apresentação (texto aprovado pela Comissão), a
@@ -27,7 +27,7 @@ import { ANAIS_INFO } from '../../anais.utils';
             Tecnologia do Ceará - Campus Maracanaú.
           </p>
           <p>
-            A Mostra Científica integra a programação da Semana de Integração
+            A Mostra Científica integra a programação da Semana da Integração
             Científica (SIC) e constitui espaço de socialização de
             conhecimentos, experiências e resultados produzidos por estudantes,
             docentes, pesquisadores, servidores técnico-administrativos e
@@ -61,6 +61,7 @@ import { ANAIS_INFO } from '../../anais.utils';
           </ng-container>
           <ng-container *ngIf="!loading && atual">
             <h2>Vol. {{ atual.volume }} ({{ atual.ano }})</h2>
+            <p *ngIf="nomeMostraCientifica(atual.ano)"><strong>{{ nomeMostraCientifica(atual.ano) }}</strong></p>
             <p>{{ atual.title }}</p>
 
             <h3>Trabalhos publicados</h3>
@@ -106,9 +107,10 @@ import { ANAIS_INFO } from '../../anais.utils';
         </article>
 
         <article class="anais-card" *ngIf="anteriores.length > 0">
-          <h2>Edições anteriores</h2>
+          <h2>Coleção de volumes</h2>
           <ng-container *ngFor="let e of anteriores.slice(0, 3)">
             <h3>Vol. {{ e.volume }} ({{ e.ano }})</h3>
+            <p *ngIf="nomeMostraCientifica(e.ano)"><strong>{{ nomeMostraCientifica(e.ano) }}</strong></p>
             <p>{{ e.title }}</p>
           </ng-container>
           <a class="anais-button secondary" routerLink="/anais/edicoes"
@@ -175,6 +177,7 @@ export class AnaisInicioComponent implements OnInit, OnDestroy {
   private readonly sub = new Subscription();
 
   readonly info = ANAIS_INFO;
+  readonly nomeMostraCientifica = nomeMostraCientifica;
   readonly quantidadeRecentes = 5;
 
   atual: RevistaEdicao | null = null;
