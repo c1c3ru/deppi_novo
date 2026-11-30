@@ -68,8 +68,8 @@ const NORMAS: SecaoNorma[] = [
     paragrafos: [
       'Os Anais constituem publicação eletrônica de periodicidade anual.',
       'Cada volume corresponderá aos trabalhos publicados em uma edição anual da Mostra Científica e será identificado por número de volume e ano de publicação.',
-      'Inicialmente, a coleção será organizada como Vol. 1 (2025), correspondente à I Mostra Científica do IFCE Campus Maracanaú, e Vol. 2 (2026), correspondente à Mostra Científica realizada em 2026.',
-      'Os volumes publicados permanecerão disponíveis para consulta na seção Edições Anteriores.',
+      'Inicialmente, a coleção será organizada como Vol. 1 (2025), correspondente à I Mostra Científica do IFCE Campus Maracanaú, e Vol. 2 (2026), correspondente à II Mostra Científica do IFCE Campus Maracanaú.',
+      'Os volumes publicados permanecerão disponíveis para consulta na seção Coleção de volumes.',
     ],
   },
   {
