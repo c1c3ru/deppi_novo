@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
   schedule:
     - cron: "0 2 * * *" # Executa todo dia as 2 da manhã para pegar novos talentos
 
@@ -224,6 +225,8 @@ jobs:
     name: Build and Push Docker Images
     runs-on: ubuntu-latest
     needs: [frontend-tests, backend-tests]
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
     permissions:
       contents: read
@@ -258,6 +261,7 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and push Docker image
+        id: image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -280,7 +284,7 @@ jobs:
     name: Deploy to Staging
     runs-on: self-hosted
     needs: build-and-push
-    if: github.ref == 'refs/heads/develop' && vars.SELF_HOSTED_DEPLOY == 'true'
+    if: github.ref == 'refs/heads/develop' && vars.SELF_HOSTED_STAGING_DEPLOY == 'true' && vars.SELF_HOSTED_DEPLOY != 'true'
 
     steps:
       - name: Checkout code
@@ -377,191 +381,28 @@ jobs:
   deploy-production:
     name: Deploy to Production
     runs-on: self-hosted
-    needs: build-and-push
+    needs: [build-and-push, security-scan]
     if: github.ref == 'refs/heads/main' && vars.SELF_HOSTED_DEPLOY == 'true'
-
+    concurrency:
+      group: deppi-production
+      cancel-in-progress: false
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Validate required secrets
+      - uses: actions/checkout@v4
+      - name: Authenticate container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Deploy exact image with rollback
         env:
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-        run: |
-          MISSING=()
-          [ -z "$DB_PASSWORD" ]       && MISSING+=("DB_PASSWORD")
-          [ -z "$JWT_SECRET" ]        && MISSING+=("JWT_SECRET")
-          [ -z "$JWT_REFRESH_SECRET" ] && MISSING+=("JWT_REFRESH_SECRET")
-          [ -z "$SESSION_SECRET" ]    && MISSING+=("SESSION_SECRET")
-          if [ ${#MISSING[@]} -gt 0 ]; then
-            echo "❌ Os seguintes secrets estão vazios ou não configurados no GitHub:"
-            for s in "${MISSING[@]}"; do echo "   - $s"; done
-            echo ""
-            echo "👉 Acesse: Settings > Secrets and variables > Actions > New repository secret"
-            exit 1
-          fi
-          echo "✅ Todos os secrets obrigatórios estão configurados."
-
-      - name: Create .env file
-        env:
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
-        run: |
-          cd /home/deppi/deppi_novo
-          sudo chown -R $USER:$USER /home/deppi/deppi_novo || true
-          # Função para escrever secret sem quebras de linha (base64 faz wrap que corrompe .env)
-          safe() { printf '%s' "${!1}" | tr -d '\n\r'; }
-
-          # Banco de Dados
-          RAW_PASS=$(safe DB_PASSWORD)
-          URL_PASS=$(python3 -c "import urllib.parse, sys; print(urllib.parse.quote(sys.argv[1]))" "$RAW_PASS")
-          echo "DB_USER=deppi" > .env
-          echo "DB_NAME=deppi" >> .env
-          echo "DB_HOST=postgres" >> .env
-          echo "DB_PORT=5432" >> .env
-          echo "DB_PASSWORD=$RAW_PASS" >> .env
-          echo "DATABASE_URL=postgresql://deppi:${URL_PASS}@postgres:5432/deppi" >> .env
-          echo "POSTGRES_USER=deppi" >> .env
-          echo "POSTGRES_PASSWORD=$RAW_PASS" >> .env
-          echo "POSTGRES_DB=deppi" >> .env
-
-          # Redis
-          echo "REDIS_HOST=redis" >> .env
-          echo "REDIS_PORT=6379" >> .env
-          echo "REDIS_URL=redis://redis:6379" >> .env
-
-          # Autenticação
-          echo "JWT_SECRET=$(safe JWT_SECRET)" >> .env
-          echo "JWT_REFRESH_SECRET=$(safe JWT_REFRESH_SECRET)" >> .env
-          echo "JWT_EXPIRES_IN=7d" >> .env
-          echo "JWT_REFRESH_EXPIRES_IN=30d" >> .env
-          echo "SESSION_SECRET=$(safe SESSION_SECRET)" >> .env
-
-          # E-mail (SMTP)
-          echo "SMTP_HOST=smtp.gmail.com" >> .env
-          echo "SMTP_PORT=587" >> .env
-          echo "SMTP_USER=$(safe SMTP_USER)" >> .env
-          echo "SMTP_PASS=$(safe SMTP_PASS)" >> .env
-          echo "EMAIL_FROM=conhecaifce@maracanau.ifce.edu.br" >> .env
-          echo "EMAIL_FROM_NAME=DEPPI IFCE Maracanaú" >> .env
-          echo "EMAIL_CONTACT_TO=conhecaifce@maracanau.ifce.edu.br" >> .env
-
-          # Google Calendar (agenda de visitas)
-          echo "GOOGLE_CLIENT_ID=$(safe GOOGLE_CLIENT_ID)" >> .env
-          echo "GOOGLE_CLIENT_SECRET=$(safe GOOGLE_CLIENT_SECRET)" >> .env
-          echo "GOOGLE_REFRESH_TOKEN=$(safe GOOGLE_REFRESH_TOKEN)" >> .env
-          echo "GOOGLE_CALENDAR_ID=primary" >> .env
-          echo "GOOGLE_CALENDAR_TIMEZONE=America/Fortaleza" >> .env
-
-          # Infra/Rede
-          echo "CORS_ORIGIN=https://deppi.maracanau.ifce.edu.br" >> .env
-          echo "FRONTEND_URL=https://deppi.maracanau.ifce.edu.br" >> .env
-          echo "API_URL=https://deppi.maracanau.ifce.edu.br/api" >> .env
-          echo "NODE_ENV=production" >> .env
-
-          # Monitoramento
-          echo "GRAFANA_PASSWORD=$(safe GRAFANA_PASSWORD)" >> .env
-          echo "GRAFANA_ROOT_URL=https://deppi.maracanau.ifce.edu.br/monitoramento/" >> .env
-
-      - name: Setup Docker Compose (Self-hosted)
-        run: |
-          if ! docker compose version > /dev/null 2>&1; then
-            echo "Docker Compose not found. Installing plugin..."
-            mkdir -p ~/.docker/cli-plugins/
-            curl -SL https://github.com/docker/compose/releases/download/v2.24.5/docker-compose-linux-x86_64 -o ~/.docker/cli-plugins/docker-compose
-            chmod +x ~/.docker/cli-plugins/docker-compose
-          fi
-          export PATH=$PATH:$HOME/.docker/cli-plugins
-
-          cd /home/deppi/deppi_novo
-          # Registra o diretório como seguro para o git (evita erro de ownership)
-          git config --global --add safe.directory /home/deppi/deppi_novo
-
-          # Evita conflitos com caminhos longos ou links simbólicos
-          git config core.protectNTFS false || true
-          git config core.protectHFS false || true
-          git config core.symlinks true || true
-
-          echo "🔄 Buscando atualizações do servidor..."
-          git fetch --all
-          
-          echo "🗑️ Forçando reset para origin/main..."
-          git reset --hard origin/main
-
-          # Remove diretórios criados pelo Docker com dono root (ex: database/init)
-          # que o git clean não consegue remover sem sudo
-          sudo rm -rf database/ backend/uploads/ scripts/backup.sh 2>/dev/null || true
-
-          # Limpeza profunda, mas mantendo o .env que acabamos de criar
-          # (o runner fica em ~/actions-runner fora do repo, não precisa de -e)
-          git clean -fd -e .env
-
-          # Restaura permissão de execução no runner (caminho real fora do repo)
-          chmod +x /home/deppi/actions-runner/runsvc.sh 2>/dev/null || true
-          chmod +x /home/deppi/actions-runner/run.sh 2>/dev/null || true
-
-          echo "Forcefully freeing ports 3000 and 4000..."
-          sudo fuser -k 3000/tcp || true
-          sudo fuser -k 4000/tcp || true
-          sleep 2
-
-          # Previne que o Docker crie os volumes como root criando-os preventivamente como o usuário atual
-          echo "📁 Criando pastas de volume preventivamente..."
-          mkdir -p database/init backend/uploads scripts
-          if [ ! -f scripts/backup.sh ]; then
-            touch scripts/backup.sh
-            chmod +x scripts/backup.sh
-          fi
-
-          # Force pull and recreate
-          docker compose pull app
-          docker compose up -d --force-recreate --remove-orphans app
-
-          echo "Container Status:"
-          docker compose ps
-
-      - name: Run health check
-        run: |
-          export PATH=$PATH:$HOME/.docker/cli-plugins
-          URL="${{ secrets.PRODUCTION_URL }}"
-          [ -z "$URL" ] && URL="http://localhost:4000"
-          echo "Testing health at: $URL"
-
-          # Try for up to 120 seconds (24 attempts of 5s)
-          for i in {1..24}; do
-            if curl -sf "$URL/health" || curl -sf "$URL/api/health"; then
-              echo "✅ Service is healthy!"
-              exit 0
-            fi
-            echo "Waiting for service... ($i/24)"
-            sleep 5
-          done
-
-          echo "❌ Health check failed after 120s"
-          cd /home/deppi/deppi_novo
-          echo "--- APP LOGS ---"
-          docker compose logs app --tail=100
-          echo "--- ALL LOGS ---"
-          docker compose logs --tail=20
-          exit 1
-
-      - name: Run smoke tests
-        run: |
-          URL="${{ secrets.PRODUCTION_URL }}"
-          [ -z "$URL" ] && URL="http://localhost:4000"
-          curl -f "$URL/api"
-          curl -f "$URL/"
+          DEPLOY_IMAGE: ghcr.io/${{ github.repository }}@${{ needs.build-and-push.outputs.digest }}
+          PRODUCTION_URL: ${{ secrets.PRODUCTION_URL }}
+        run: bash scripts/deploy-production-safe.sh
 
   # Performance Tests
   performance-tests:
