@@ -14,7 +14,7 @@ export const ANAIS_INFO = {
   acesso: 'Aberto',
   idioma: 'Português',
   issn: 'A solicitar',
-  contato: 'sic@maracanau.ifce.edu.br',
+  contato: 'deppi.maracanau@ifce.edu.br',
   endereco: 'Avenida Vice-Presidente José Alencar, s/n, Bairro Jereissati I, Maracanaú – CE, CEP 61939-140, Brasil',
   telefone: '(85) 3512-8733',
   telefoneHref: 'tel:+558535128733',
