@@ -9,8 +9,8 @@
 
 ## Fonte dos contatos
 Portal institucional do campus: https://portal.ifce.edu.br/campus/maracanau/contatos/
-- Avenida Vice-Presidente José Alencar, s/n, Jereissati I, Maracanaú – CE, CEP 61939-140.
-- Telefone institucional da recepção: (85) 3512-8701.
+- Avenida Vice-Presidente José Alencar, s/n, Bairro Jereissati I, Maracanaú – CE, CEP 61939-140, Brasil.
+- Telefone institucional do DEPPI: (85) 3512-8733.
 - Site: https://portal.ifce.edu.br/campus/maracanau/
 Observação: documentos institucionais mais antigos usam a denominação Avenida Parque Central. O endereço adotado é o do portal institucional atual.
 

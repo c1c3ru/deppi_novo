@@ -15,9 +15,9 @@ export const ANAIS_INFO = {
   idioma: 'Português',
   issn: 'A solicitar',
   contato: 'sic@maracanau.ifce.edu.br',
-  endereco: 'Avenida Vice-Presidente José Alencar, s/n, Jereissati I, Maracanaú – CE, CEP 61939-140',
-  telefone: '(85) 3512-8701',
-  telefoneHref: 'tel:+558535128701',
+  endereco: 'Avenida Vice-Presidente José Alencar, s/n, Bairro Jereissati I, Maracanaú – CE, CEP 61939-140, Brasil',
+  telefone: '(85) 3512-8733',
+  telefoneHref: 'tel:+558535128733',
   site: 'https://portal.ifce.edu.br/campus/maracanau/',
   coordenacao: 'Luis José Silveira de Sousa',
   revisao: [
