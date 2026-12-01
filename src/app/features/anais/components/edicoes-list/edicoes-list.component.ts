@@ -5,6 +5,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { RevistaEdicao } from '../../../../shared/models';
 import { ANAIS_BASE_STYLES } from '../../anais.styles';
+import { nomeMostraCientifica } from '../../anais.utils';
 
 /**
  * Coleção de volumes. O volume publicado mais recente é a "edição atual" e
@@ -26,7 +27,7 @@ import { ANAIS_BASE_STYLES } from '../../anais.styles';
 
     <section class="anais-card" *ngIf="!loading && !error">
       <div class="topo">
-        <h2>Edições anteriores</h2>
+        <h2>Coleção de volumes</h2>
         <a
           *ngIf="isLoggedIn"
           routerLink="/anais/admin/edicoes/nova"
@@ -52,6 +53,7 @@ import { ANAIS_BASE_STYLES } from '../../anais.styles';
           Vol. {{ e.volume }} ({{ e.ano }})
           <span class="draft-badge" *ngIf="e.status === 'draft'">Rascunho</span>
         </h3>
+        <p *ngIf="nomeMostraCientifica(e.ano)"><strong>{{ nomeMostraCientifica(e.ano) }}</strong></p>
         <p>{{ e.title }}</p>
         <p *ngIf="e.description" class="descricao">{{ e.description }}</p>
         <p class="acoes">
@@ -131,6 +133,7 @@ export class AnaisEdicoesListComponent implements OnInit, OnDestroy {
   private readonly notificationService = inject(NotificationService);
   private readonly sub = new Subscription();
 
+  readonly nomeMostraCientifica = nomeMostraCientifica;
   edicoes: RevistaEdicao[] = [];
   atualId: number | null = null;
   isLoggedIn = false;

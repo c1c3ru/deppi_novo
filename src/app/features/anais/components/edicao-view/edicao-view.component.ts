@@ -6,7 +6,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { RevistaArtigo, RevistaEdicao } from '../../../../shared/models';
 import { ANAIS_BASE_STYLES } from '../../anais.styles';
-import { filtrarTrabalhos } from '../../anais.utils';
+import { filtrarTrabalhos, nomeMostraCientifica } from '../../anais.utils';
 
 /**
  * Página de um volume dos anais. Em /anais/edicao-atual mostra o volume
@@ -26,7 +26,7 @@ import { filtrarTrabalhos } from '../../anais.utils';
     <div class="anais-card" *ngIf="!loading && error">
       <p>{{ error }}</p>
       <a routerLink="/anais/edicoes" class="anais-button secondary"
-        >Ver edições anteriores</a
+        >Ver coleção de volumes</a
       >
     </div>
 
@@ -57,6 +57,9 @@ import { filtrarTrabalhos } from '../../anais.utils';
               >Rascunho</span
             >
           </h2>
+          <p *ngIf="nomeMostraCientifica(edicao.ano)">
+            <strong>{{ nomeMostraCientifica(edicao.ano) }}</strong>
+          </p>
           <p>
             <strong>{{ edicao.title }}</strong>
           </p>
@@ -343,6 +346,7 @@ export class AnaisEdicaoViewComponent implements OnInit, OnDestroy {
   private readonly sub = new Subscription();
 
   readonly porPagina = 10;
+  readonly nomeMostraCientifica = nomeMostraCientifica;
 
   edicoes: RevistaEdicao[] = [];
   edicao: RevistaEdicao | null = null;
