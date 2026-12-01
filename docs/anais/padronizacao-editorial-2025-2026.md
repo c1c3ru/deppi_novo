@@ -40,3 +40,15 @@ A aplicação já implementa `revista_edicoes.edital_url`, rota/API, validação
 
 ## Observação
 As mudanças na interface **não** constituem uma migração de banco de dados. Não executar uma alteração automática por volume sem conhecer os registros existentes.
+
+## Próxima tarefa prioritária — EDIT-NEXT-01
+
+**Status:** pendente, execução programada para o próximo ciclo editorial (sem data definida).
+
+- [ ] Identificar o registro existente do Vol. 1 (2026) em `revista_edicoes` e confirmar que corresponde à I Mostra Científica de 2025.
+- [ ] Verificar conflitos com Vol. 1 (2025), registrar estado anterior e efetuar backup.
+- [ ] Atualizar o ano para 2025 e o título para I Mostra Científica do IFCE Campus Maracanaú, preservando ID, status e vínculos com artigos.
+- [ ] Validar respostas da API, página inicial, coleção, detalhes da edição e citações dos artigos.
+- [ ] Confirmar ausência de duplicidade e perda de dados; documentar evidências antes de encerrar a tarefa.
+
+Não executar atualização indiscriminada por volume nem recriar a edição. Esta tarefa não implica alteração já realizada no banco de produção.
