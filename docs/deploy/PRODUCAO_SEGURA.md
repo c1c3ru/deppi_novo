@@ -13,3 +13,10 @@
 
 ## Limites
 A declaração de volumes no Compose não comprova os mounts do servidor. O script verifica isso antes de qualquer troca de container. O backup de banco é local e não substitui cópia externa de uploads. Não houve acesso ao runner real nem execução em produção durante a preparação deste PR. O Compose instalado permanece como fonte da configuração de infraestrutura; sua atualização exige revisão operacional separada.
+
+## Incidente de 01/12/2026
+- Endpoint de readiness correto: /health (JSON status=ok); /api/health retorna 404.
+- Backend levou 183 segundos após início do Nginx no rollback observado. A espera local passa a 600 segundos por tentativa, inclusive rollback; job limitado a 40 minutos.
+- Pré-check da versão atual antes da recriação; saúde local via porta 4000. Validação pública separada, sem rollback automático por falha exclusiva de proxy externo.
+- Backup periódico estava parado (exit 127) e /metrics retornava 404. Investigar separadamente, sem alterar volumes nem reiniciar serviços durante este hotfix.
+- Confirmar conteúdo dos Anais pelo navegador após deploy. HTTP 200 da SPA não comprova conteúdo renderizado.

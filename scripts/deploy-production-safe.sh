@@ -28,15 +28,28 @@ printf 'services:\n  app:\n    image: "%s"\n' "$DEPLOY_IMAGE" > "$override"
 compose=(docker compose -f "$root/docker-compose.yml" -f "$override")
 "${compose[@]}" config --quiet
 docker pull "$DEPLOY_IMAGE"
-url=${PRODUCTION_URL:-http://localhost:4000}
-url=${url%/}
+# Local readiness does not depend on public DNS or the external proxy.
+url=http://127.0.0.1:4000
 healthy() {
-  for ((i=0;i<24;i++)); do
-    if curl --max-time 5 -fsS "$url/api/health" >/dev/null && curl --max-time 5 -fsS "$url/anais/expediente" >/dev/null; then return 0; fi
-    sleep 5
+  local timeout="${1:-600}" deadline status
+  deadline=$((SECONDS + timeout))
+  while (( SECONDS < deadline )); do
+    # /health is the actual backend endpoint. /api/health returns 404.
+    if curl --max-time 5 -fsS "$url/health" 2>/dev/null |
+       python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("status") == "ok" else 1)' 2>/dev/null &&
+       curl --max-time 5 -fsS "$url/anais/expediente" >/dev/null 2>&1; then
+      echo "Application readiness confirmed"
+      return 0
+    fi
+    sleep 10
   done
+  echo "Readiness timeout after ${timeout}s"
+  docker compose ps -a app || true
+  docker logs --tail 80 deppi-app || true
   return 1
 }
+# Refuse to replace an unhealthy baseline; allow a short check of the running app.
+healthy 60 || { echo "Current application unhealthy; aborting before recreation"; exit 1; }
 # Save a database backup outside the repository before touching the app.
 # Restore is manual: rolling back an image cannot undo incompatible migrations.
 backup_dir="$HOME/deppi-deploy-backups"
@@ -47,6 +60,12 @@ test -s "$backup"
 docker exec -i "$db" pg_restore --list < "$backup" >/dev/null
 if "${compose[@]}" up -d --no-deps --no-build --pull never app && healthy; then
   echo "Deploy healthy: $DEPLOY_IMAGE"
+  if [[ -n "${PRODUCTION_URL:-}" ]]; then
+    public_url=${PRODUCTION_URL%/}
+    if ! curl --max-time 15 -fsS "$public_url/health" >/dev/null || ! curl --max-time 15 -fsS "$public_url/anais/expediente" >/dev/null; then
+      echo "::warning::Local application healthy, but public URL validation failed; investigate external proxy. No automatic rollback for external-only failure."
+    fi
+  fi
 else
   echo "Deploy failed; restoring previous application image"
   printf 'services:\n  app:\n    image: "%s"\n' "$rollback" > "$override"

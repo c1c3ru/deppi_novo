@@ -29,7 +29,6 @@ export const ANAIS_INFO = {
   afiliacaoKalleu: 'Universidade Federal do Ceará (UFC) — doutorando',
   comissao: [
     'Adriana Gonçalves de Sales Costa',
-    'Fábio Timbó Brito',
     'Francisco de Assis Francelino Alves',
     'Francisco Jucivanio Felix de Sousa',
     'Heloisa Beatriz Cordeiro Moreira',

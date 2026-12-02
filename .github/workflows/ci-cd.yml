@@ -260,6 +260,9 @@ jobs:
             type=sha,prefix={{branch}}-
             type=raw,value=latest,enable={{is_default_branch}}
 
+      - name: Validate deploy readiness script
+        run: bash scripts/test-deploy-readiness.sh
+
       - name: Build and push Docker image
         id: image
         uses: docker/build-push-action@v6
@@ -386,7 +389,7 @@ jobs:
     concurrency:
       group: deppi-production
       cancel-in-progress: false
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: read
       packages: read
