@@ -89,3 +89,4 @@ cargahoraria/favicon.ico
 database/
 backend/uploads/
 scripts/backup.shclient_secret_*.json
+.agent/logs/
