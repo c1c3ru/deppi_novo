@@ -191,6 +191,10 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/deppi_test
           REDIS_URL: redis://localhost:6379
 
+      - name: Test database backup and restore
+        working-directory: .
+        run: bash scripts/test-backup.sh
+
   # Security Scan
   security-scan:
     name: Security Scan
