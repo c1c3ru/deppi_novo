@@ -37,3 +37,13 @@ O container `deppi-backup` roda `scripts/backup.sh` ao iniciar e depois a cada 2
 - **Limites:** os dumps ficam no mesmo servidor e não incluem o volume `uploads` (PDFs e imagens). As duas coisas precisam de cópia externa. As variáveis `BACKUP_SCHEDULE` e `BACKUP_S3_*` do `.env.example` não são usadas.
 
 O serviço ficou parado porque `scripts/backup.sh` estava no `.gitignore` e nunca foi versionado. Sem o arquivo, o Docker cria uma pasta no lugar dele e o container não inicia (código 127).
+
+## Site fora do ar
+O workflow `Monitor do site` testa o site a cada 15 minutos, de fora do servidor. Após três falhas seguidas, abre a issue "Site do DEPPI fora do ar" e a fecha quando o site volta. O GitHub pode atrasar execuções agendadas e as desativa após 60 dias sem atividade no repositório.
+
+1. `docker ps -a --filter name=deppi-app` mostra se o container existe.
+2. Se ele não existir, recrie-o: `cd /home/deppi/deppi_novo && docker compose up -d --no-deps --no-build app`. O próximo deploy também o recria, desde que o banco esteja no ar e o volume `uploads` exista.
+3. Se existir e estiver parado, veja `docker logs --tail 80 deppi-app` antes de iniciá-lo. O deploy não religa um container parado, porque a parada pode ter sido intencional.
+
+### Incidente de 17/12/2026
+A máquina virtual desligou de forma brusca e corrompeu os metadados de containers do Docker, que deixou de carregá-los (`failed to load container` em `journalctl -u docker`). O site ficou fora até 28/12, porque o deploy exigia o app já existente e não havia aviso de queda.
