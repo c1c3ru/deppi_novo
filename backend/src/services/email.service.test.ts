@@ -1,5 +1,7 @@
 const sendMail = jest.fn().mockResolvedValue(undefined);
-const verify = jest.fn((callback: (error: Error | null) => void) => callback(null));
+const verify = jest.fn((callback: (error: Error | null) => void) =>
+  callback(null)
+);
 
 jest.mock('nodemailer', () => ({
   __esModule: true,
@@ -64,7 +66,9 @@ describe('EmailService — remetente e destinatário oficiais do DEPPI', () => {
 
     for (const call of sendMail.mock.calls) {
       const payload = call[0];
-      expect(JSON.stringify(payload)).not.toContain('deppi.maracanau@ifce.edu.br');
+      expect(JSON.stringify(payload)).not.toContain(
+        'deppi.maracanau@ifce.edu.br'
+      );
       expect(payload.from).toContain(OFFICIAL_EMAIL);
     }
   });
@@ -82,5 +86,31 @@ describe('EmailService — remetente e destinatário oficiais do DEPPI', () => {
 
     const payload = sendMail.mock.calls[0][0];
     expect(payload.to).toBe('outro-endereco@maracanau.ifce.edu.br');
+  });
+});
+
+describe('EmailService — destinatários montados pelo Nodemailer de verdade', () => {
+  it('não deixa o e-mail digitado no formulário acrescentar destinatários', async () => {
+    jest.resetModules();
+    delete process.env.EMAIL_CONTACT_TO;
+    const { emailService } = loadEmailService();
+    sendMail.mockClear();
+
+    await emailService.sendContactEmail({
+      name: 'Fulano',
+      email: 'a@escola.br\r\nBcc: intruso@evil.example',
+      subject: 'Dúvida\r\nBcc: intruso@evil.example',
+      message: 'Olá',
+    });
+
+    const real = jest.requireActual('nodemailer');
+    const info = await real
+      .createTransport({ streamTransport: true, buffer: true })
+      .sendMail(sendMail.mock.calls[0][0]);
+
+    expect(info.envelope.to).toEqual([OFFICIAL_EMAIL]);
+    const cabecalhos = info.message.toString().split('\r\n\r\n')[0];
+    expect(cabecalhos).toContain('Reply-To:');
+    expect(cabecalhos).not.toMatch(/^Bcc:/im);
   });
 });
