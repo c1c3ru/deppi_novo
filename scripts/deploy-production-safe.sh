@@ -2,24 +2,46 @@
 set -Eeuo pipefail
 umask 077
 # Existing installation only. Never initialize a new database or delete volumes.
-root=/home/deppi/deppi_novo
+root=${DEPPI_ROOT:-/home/deppi/deppi_novo}
 cd "$root"
 test -s .env
 docker compose version >/dev/null
 exec 9>"$root/.production-deploy.lock"
 flock -n 9 || { echo "Deploy already running"; exit 1; }
 [[ "${DEPLOY_IMAGE:-}" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$ ]] || { echo "Expected immutable GHCR image"; exit 1; }
-app=$(docker compose ps -q app)
+# Looked up by name: some Compose versions make "ps app" fail when it has no container.
+app=$(docker ps -q --filter 'name=^/?deppi-app$')
 db=$(docker compose ps -q postgres)
-[[ -n "$app" && -n "$db" ]] || { echo "Existing running app and database required"; exit 1; }
+[[ -n "$db" ]] || { echo "Existing running database required"; exit 1; }
+# An unclean host shutdown can corrupt the container metadata, and Docker then
+# drops the container (17/12/2026 outage). Recreate the app in that case only:
+# a container that exists but is stopped may have been stopped on purpose.
+recovery=false
+specs=("$db:/var/lib/postgresql/data")
+if [[ -n "$app" ]]; then
+  specs+=("$app:/app/uploads")
+else
+  stopped=$(docker ps -a -q --filter 'name=^/?deppi-app$')
+  [[ -z "$stopped" ]] || { echo "App container exists but is not running; start it manually"; exit 1; }
+  # Without the original volume, Compose would silently create an empty one.
+  project=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$db")
+  [[ -n "$project" ]] && docker volume inspect "${project}_uploads" >/dev/null || { echo "Uploads volume missing"; exit 1; }
+  recovery=true
+  echo "::warning::App container missing; recreating it"
+fi
 # Fail closed unless uploads and PostgreSQL actually use named volumes.
-for spec in "$app:/app/uploads" "$db:/var/lib/postgresql/data"; do
+for spec in "${specs[@]}"; do
   id=${spec%%:*}; dest=${spec#*:}
   docker inspect --format '{{range .Mounts}}{{println .Type .Destination}}{{end}}' "$id" | grep -Fx "volume $dest" >/dev/null || { echo "Persistent mount missing: $dest"; exit 1; }
 done
-old=$(docker inspect --format '{{.Image}}' "$app")
-rollback="deppi-local-rollback:$(date +%Y%m%d%H%M%S)"
-docker image tag "$old" "$rollback"
+if [[ "$recovery" == true ]]; then
+  # No running image to preserve: fall back to the newest one saved by a deploy.
+  rollback=$(docker image ls --format '{{.Repository}}:{{.Tag}}' deppi-local-rollback | sort | tail -n 1)
+else
+  old=$(docker inspect --format '{{.Image}}' "$app")
+  rollback="deppi-local-rollback:$(date +%Y%m%d%H%M%S)"
+  docker image tag "$old" "$rollback"
+fi
 # Use the installed Compose project and env, not a new project or generated credentials.
 # The override is outside the checkout and only changes the application image.
 override=$(mktemp)
@@ -49,7 +71,7 @@ healthy() {
   return 1
 }
 # Refuse to replace an unhealthy baseline; allow a short check of the running app.
-healthy 60 || { echo "Current application unhealthy; aborting before recreation"; exit 1; }
+[[ "$recovery" == true ]] || healthy 60 || { echo "Current application unhealthy; aborting before recreation"; exit 1; }
 # Save a database backup outside the repository before touching the app.
 # Restore is manual: rolling back an image cannot undo incompatible migrations.
 backup_dir="$HOME/deppi-deploy-backups"
@@ -67,6 +89,7 @@ if "${compose[@]}" up -d --no-deps --no-build --pull never app && healthy; then
     fi
   fi
 else
+  [[ -n "$rollback" ]] || { echo "Deploy failed and no rollback image exists; operator intervention required"; exit 1; }
   echo "Deploy failed; restoring previous application image"
   printf 'services:\n  app:\n    image: "%s"\n' "$rollback" > "$override"
   "${compose[@]}" up -d --no-deps --no-build --pull never app && healthy || echo "Rollback requires operator intervention"

@@ -265,7 +265,10 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Validate deploy readiness script
-        run: bash scripts/test-deploy-readiness.sh
+        run: |
+          bash scripts/test-deploy-readiness.sh
+          bash scripts/test-deploy-recovery.sh
+          bash scripts/test-monitor-site.sh
 
       - name: Build and push Docker image
         id: image

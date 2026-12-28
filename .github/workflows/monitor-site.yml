@@ -1,0 +1,28 @@
+name: Monitor do site
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitor-site
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Site no ar
+    # Roda só em c1c3ru para não gerar avisos duplicados no repositório de produção.
+    if: github.repository == 'c1c3ru/deppi_novo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar o site e avisar por issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/monitor-site.sh
