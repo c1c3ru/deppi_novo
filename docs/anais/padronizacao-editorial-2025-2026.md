@@ -52,3 +52,16 @@ As mudanças na interface **não** constituem uma migração de banco de dados. 
 - [ ] Confirmar ausência de duplicidade e perda de dados; documentar evidências antes de encerrar a tarefa.
 
 Não executar atualização indiscriminada por volume nem recriar a edição. Esta tarefa não implica alteração já realizada no banco de produção.
+
+### Como executar (no servidor de produção)
+
+O script `scripts/corrigir-vol1-2025.sh` faz a correção com as verificações acima. Ele não roda no deploy: precisa ser chamado por uma pessoa.
+
+1. Consultar, sem gravar nada: `bash scripts/corrigir-vol1-2025.sh`. Conferir pelos trabalhos listados que o Vol. 1 é a I Mostra Científica e anotar o ID.
+2. Corrigir: `bash scripts/corrigir-vol1-2025.sh --aplicar ID`. O script faz e confere o backup, altera só ano e título numa transação e desfaz tudo se qualquer outro dado mudar. Ele recusa edição que não seja o Vol. 1 e recusa volume 1 duplicado.
+3. Conferir no navegador a página inicial, a coleção, a página da edição e o "Como citar" de um trabalho.
+4. Anexar à issue #90 o arquivo de evidências. O backup (`.dump`) contém dados de usuários e **não** deve ser anexado.
+
+Backup e evidências ficam em `~/deppi-deploy-backups`. Para voltar atrás, usar "Editar edição" com o ano e o título anteriores, registrados na linha "Antes" das evidências.
+
+Teste do script, com um PostgreSQL acessível pelas variáveis `PG*`: `bash scripts/test-corrigir-vol1-2025.sh`.
