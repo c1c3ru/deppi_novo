@@ -155,26 +155,41 @@ services:
     networks:
       - deppi-network
 
-  # Backup Service
+  # Backup Service: um dump por dia no volume "backups" (scripts/backup.sh)
   backup:
     image: postgres:15-alpine
     container_name: deppi-backup
     restart: unless-stopped
     environment:
       - PGPASSWORD=${DB_PASSWORD}
+      - PGUSER=${DB_USER:-deppi}
+      - PGDATABASE=${DB_NAME:-deppi}
+      - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-30}
     volumes:
       - backups:/backups
-      - ./scripts/backup.sh:/backup.sh:ro
+      # Monta a pasta, e não o arquivo: se o arquivo faltar, o Docker cria uma
+      # pasta vazia no lugar dele e o container pode nem iniciar.
+      - ./scripts:/scripts:ro
     depends_on:
       - postgres
     networks:
       - deppi-network
+    # "unhealthy" no "docker compose ps" = nenhum backup nas últimas 26 horas.
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "find /backups -name 'deppi-*.dump' -mmin -1560 | grep -q .",
+        ]
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+    # Se falhar, tenta de novo em 15 minutos em vez de esperar o dia seguinte.
     command: >
       sh -c "
-        # Run it with sh since it's mounted as RO
         while true; do
-          sh /backup.sh
-          sleep 86400
+          if sh /scripts/backup.sh; then sleep 86400; else sleep 900; fi
         done
       "
 
