@@ -64,6 +64,17 @@ describe('sanitizeRichText — conteúdo do editor Quill', () => {
     expect(result).toContain('rel="noopener noreferrer"');
   });
 
+  it('remove meta, noscript e svg, que não fazem parte do editor', () => {
+    const result = sanitizeRichText(
+      '<meta http-equiv="refresh" content="0;url=//evil.example">' +
+        '<noscript><p title="</noscript><img src=x onerror=alert(1)>"></p></noscript>' +
+        '<svg><style><img src=x onerror=alert(1)></style></svg><p>ok</p>'
+    ) as string;
+    expect(result).not.toMatch(/<(meta|noscript|svg|style)/i);
+    expect(result).not.toMatch(/<[^>]*onerror/i);
+    expect(result).toContain('<p>ok</p>');
+  });
+
   it('devolve valores não-string intactos, para não quebrar update parcial', () => {
     expect(sanitizeRichText(undefined)).toBeUndefined();
     expect(sanitizeRichText(null)).toBeNull();

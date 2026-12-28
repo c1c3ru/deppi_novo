@@ -10,6 +10,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { PartialObserver } from 'rxjs';
 import { Boletim } from '../../../../shared/models';
 import { getFileIcon } from '../../../../shared/utils/file-icon.util';
+import { protegerExportacaoQuill } from '../../../../shared/utils/quill-seguro';
 
 @Component({
   standalone: false,
@@ -665,6 +666,7 @@ export class BoletimFormComponent implements OnInit {
       import('quill')
         .then((quillModule) => {
           const actualQuill: any = quillModule.default || quillModule;
+          protegerExportacaoQuill(actualQuill);
           (window as any).Quill = actualQuill;
 
           import('@mgreminger/quill-image-resize-module')
