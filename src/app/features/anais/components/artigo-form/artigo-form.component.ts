@@ -53,7 +53,7 @@ import { protegerExportacaoQuill } from '../../../../shared/utils/quill-seguro';
               type="text"
               class="input-modern"
               formControlName="authors"
-              placeholder="Ex: Nome Sobrenome, Nome Sobrenome"
+              placeholder="Ex: SOBRENOME, Nome; SOBRENOME, Nome"
             />
           </div>
 

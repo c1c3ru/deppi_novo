@@ -74,22 +74,68 @@ export function filtrarTrabalhos(
   );
 }
 
+const GRAU_PARENTESCO = /^(?:filho|neto|sobrinho|j[uú]nior|jr\.?)$/i;
+
+function todoEmMaiusculas(texto: string): boolean {
+  return /\p{Lu}/u.test(texto) && !/\p{Ll}/u.test(texto);
+}
+
+/** "Venceslau Lima Filho" → "LIMA FILHO, Venceslau". */
+function inverterNome(nome: string): string {
+  const partes = nome.split(' ');
+  if (partes.length < 2) return nome.toUpperCase();
+  const comParentesco =
+    partes.length > 2 && GRAU_PARENTESCO.test(partes[partes.length - 1]);
+  const sobrenome = partes.splice(comParentesco ? -2 : -1).join(' ');
+  return `${sobrenome.toUpperCase()}, ${partes.join(' ')}`;
+}
+
+/**
+ * Autores no formato da citação ("SOBRENOME, Nome; SOBRENOME, Nome"). O campo
+ * é texto livre e o cadastro mistura "SOBRENOME, Nome; ..." com
+ * "Nome Sobrenome; ..." e "Nome Sobrenome, Nome Sobrenome". Por isso a vírgula
+ * ora separa o sobrenome do nome, ora separa dois autores.
+ */
+export function formatarAutoresCitacao(
+  autores: string | null | undefined
+): string {
+  const texto = (autores ?? '').replace(/\s+/g, ' ');
+  const separadoPorPontoEVirgula = texto.includes(';');
+  const nomes: string[] = [];
+
+  for (const trecho of texto.split(';')) {
+    const partes = trecho
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    // Uma única vírgula entre ";" ou depois de uma só palavra: "Medeiros, Daniel".
+    const parUnico =
+      partes.length === 2 &&
+      (separadoPorPontoEVirgula || !partes[0].includes(' '));
+
+    for (let i = 0; i < partes.length; i++) {
+      const atual = partes[i];
+      const proxima = partes[i + 1];
+      const sobrenomeENome =
+        proxima !== undefined &&
+        (parUnico || (todoEmMaiusculas(atual) && !todoEmMaiusculas(proxima)));
+      if (sobrenomeENome) {
+        nomes.push(`${atual.toUpperCase()}, ${proxima}`);
+        i++;
+      } else {
+        nomes.push(inverterNome(atual));
+      }
+    }
+  }
+  return nomes.join('; ');
+}
+
 /** Sugestão de citação no formato usado pelos anais de evento (ABNT simplificada). */
 export function sugestaoDeCitacao(
   artigo: RevistaArtigo,
   edicao: RevistaEdicao | null | undefined
 ): string {
-  const autores = (artigo.authors ?? '')
-    .split(/[;,]/)
-    .map((a) => a.trim())
-    .filter(Boolean)
-    .map((nome) => {
-      const partes = nome.split(/\s+/);
-      if (partes.length < 2) return nome.toUpperCase();
-      const sobrenome = partes.pop()!.toUpperCase();
-      return `${sobrenome}, ${partes.join(' ')}`;
-    })
-    .join('; ');
+  const autores = formatarAutoresCitacao(artigo.authors);
   const volume = edicao ? `, v. ${edicao.volume}` : '';
   const ano = edicao ? `, ${edicao.ano}` : '';
   const prefixo = autores ? `${autores}. ` : '';
