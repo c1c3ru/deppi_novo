@@ -4,6 +4,7 @@ import {
   afiliacaoEditorial,
   extrairLinkPdf,
   filtrarTrabalhos,
+  formatarAutoresCitacao,
   sugestaoDeCitacao,
 } from './anais.utils';
 import { RevistaArtigo, RevistaEdicao } from '../../shared/models';
@@ -82,6 +83,64 @@ describe('anais.utils', () => {
     expect(sugestaoDeCitacao(artigo, edicao)).toBe(
       'SOUZA, Ana; LIMA, Bruno. Horta no campus. In: Anais da Mostra Científica do IFCE Campus Maracanaú, v. 2. Maracanaú: IFCE, 2026.'
     );
+  });
+
+  describe('formatarAutoresCitacao', () => {
+    // Entradas copiadas do cadastro real, uma para cada forma encontrada.
+    const casos: [string, string, string][] = [
+      [
+        '"SOBRENOME, Nome" com partícula no fim do nome',
+        'ANDRADE, Eurides Falcão de; SILVA,  Alice Vieira da',
+        'ANDRADE, Eurides Falcão de; SILVA, Alice Vieira da',
+      ],
+      [
+        '"SOBRENOME, Nome" com um só autor',
+        'ALVES, Davi Maia',
+        'ALVES, Davi Maia',
+      ],
+      [
+        'sobrenome composto e espaço sobrando',
+        'OLIVEIRA JUNIOR, Valdemir Cavalcante de  ; SÁ, Geny Gil',
+        'OLIVEIRA JUNIOR, Valdemir Cavalcante de; SÁ, Geny Gil',
+      ],
+      [
+        'sobrenome sem caixa alta',
+        'BARBOSA, Diego Nogueira; Medeiros, Daniel Kelvis',
+        'BARBOSA, Diego Nogueira; MEDEIROS, Daniel Kelvis',
+      ],
+      [
+        'vírgula no lugar do ponto e vírgula entre autores',
+        'SOUSA, Andrélia Vasconcelos de, BEZERRA, Gabriel Barbosa de Souza; COELHO, João Vitor Silva',
+        'SOUSA, Andrélia Vasconcelos de; BEZERRA, Gabriel Barbosa de Souza; COELHO, João Vitor Silva',
+      ],
+      [
+        '"Nome Sobrenome" da importação em lote',
+        'Caio Vinicius Marques De Saboia; Silvany Bastos Santiago',
+        'SABOIA, Caio Vinicius Marques De; SANTIAGO, Silvany Bastos',
+      ],
+      [
+        '"Nome Sobrenome" separado por vírgula',
+        'Ana Souza, Bruno Lima, Caio Dias',
+        'SOUZA, Ana; LIMA, Bruno; DIAS, Caio',
+      ],
+      [
+        'grau de parentesco, que acompanha o sobrenome',
+        'Joaquim Bernardo do Nascimento Neto; Venceslau Lima Filho',
+        'NASCIMENTO NETO, Joaquim Bernardo do; LIMA FILHO, Venceslau',
+      ],
+      ['nome único', 'Platão', 'PLATÃO'],
+      ['campo vazio', ' ; ', ''],
+    ];
+
+    casos.forEach(([forma, entrada, esperado]) => {
+      it(`trata ${forma}`, () => {
+        expect(formatarAutoresCitacao(entrada)).toBe(esperado);
+      });
+    });
+
+    it('aceita campo não preenchido', () => {
+      expect(formatarAutoresCitacao(null)).toBe('');
+    });
   });
 
   it('aceita como edital só PDF do site ou link http(s)', () => {
